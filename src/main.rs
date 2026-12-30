@@ -6,7 +6,11 @@ mod timeutil;
 
 use std::io::Write;
 use std::net::{IpAddr, TcpListener, UdpSocket};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+
+/// Most control connections served at once. Each one uses a thread.
+const MAX_CONNECTIONS: usize = 64;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -49,11 +53,22 @@ fn main() {
     print_banner(&cfg);
     let _ = std::io::stdout().flush();
 
+    let active = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         match stream {
-            Ok(s) => {
+            Ok(mut s) => {
+                // Only this loop adds connections, so the check cannot race.
+                if active.load(Ordering::SeqCst) >= MAX_CONNECTIONS {
+                    let _ = s.write_all(b"421 Too many connections. Try again later.\r\n");
+                    continue;
+                }
+                active.fetch_add(1, Ordering::SeqCst);
                 let cfg = Arc::clone(&cfg);
-                std::thread::spawn(move || ftp::handle_connection(s, cfg));
+                let active = Arc::clone(&active);
+                std::thread::spawn(move || {
+                    ftp::handle_connection(s, cfg);
+                    active.fetch_sub(1, Ordering::SeqCst);
+                });
             }
             Err(e) => eprintln!("accept error: {e}"),
         }

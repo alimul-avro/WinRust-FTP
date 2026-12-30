@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Smoke test
+        run: python tools/smoke_test.py target/release/winftp.exe
+      - name: Publish winftp.exe and its checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = (& target/release/winftp.exe --version).Split(" ")[1]
+          if ($env:TAG -ne "v$version") { throw "Tag $env:TAG does not match Cargo.toml version $version" }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/winftp.exe dist/
+          $hash = (Get-FileHash dist/winftp.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  winftp.exe" | Set-Content dist/SHA256SUMS.txt
+          gh release create $env:TAG dist/winftp.exe dist/SHA256SUMS.txt --title "WinFTP $env:TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
