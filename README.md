@@ -1,4 +1,18 @@
-# WinFTP
+<h1 align="center">📁 WinRust-FTP (WinFTP)</h1>
+
+<p align="center">
+  <strong>Zero-dependency native Rust FTP server built for Windows Explorer</strong><br />
+  Share any folder over <code>ftp://&lt;ip&gt;:3721/</code> — copy, paste, rename &amp; manage files like a native drive
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Language-Rust-f97316?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/Dependencies-Zero%20Crates-10b981?style=for-the-badge" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20Explorer-0078D4?style=for-the-badge&amp;logo=windows11&amp;logoColor=white" alt="Windows" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1e293b?style=for-the-badge" alt="MIT License" /></a>
+</p>
+
+---
 
 **Turn any folder on your PC into an FTP address that Windows Explorer can open.**
 
