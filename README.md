@@ -146,6 +146,9 @@ On 2026-12-30 on this PC, all 5 unit tests and all 55 smoke checks passed. A
 manual run on port 3721 with `curl.exe` also passed list, download, upload and
 delete. The Explorer window itself was not viewed by the automation.
 
+Checked again on 2026-12-30 after the first publish: 5/5 unit tests and 55/55
+smoke checks passed.
+
 ## Plans
 
 - [docs/PLAN.md](docs/PLAN.md): the 100-step implementation plan used to build
