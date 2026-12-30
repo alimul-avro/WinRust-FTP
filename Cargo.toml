@@ -1,0 +1,13 @@
+[package]
+name = "winftp"
+version = "0.1.0"
+edition = "2021"
+description = "Tiny FTP server in Rust for Windows Explorer FTP access"
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1
