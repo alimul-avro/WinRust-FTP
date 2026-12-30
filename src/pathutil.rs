@@ -10,6 +10,19 @@ pub fn strip_quotes(s: &str) -> &str {
     }
 }
 
+/// True for names that Windows reserves for devices, such as `CON` or `nul.txt`.
+fn is_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or("").trim_end();
+    let stem = stem.to_ascii_uppercase();
+    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") {
+        return true;
+    }
+    match stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT")) {
+        Some(n) => n.len() == 1 && matches!(n.as_bytes()[0], b'1'..=b'9'),
+        None => false,
+    }
+}
+
 /// Turn an FTP path argument into a clean absolute FTP path.
 /// Returns None for names that are not allowed on the local file system.
 pub fn resolve(cwd: &str, arg: &str) -> Option<String> {
@@ -27,6 +40,8 @@ pub fn resolve(cwd: &str, arg: &str) -> Option<String> {
                     || s.contains(':')
                     || s.contains('\0')
                     || s.chars().any(|c| c.is_control())
+                    || s.ends_with(['.', ' '])
+                    || is_device_name(s)
                 {
                     return None;
                 }
@@ -95,5 +110,15 @@ mod tests {
         assert!(resolve("/", "c:/windows").is_none());
         assert!(resolve("/", "a\0b").is_none());
         assert!(resolve("/", "a\nb").is_none());
+    }
+
+    #[test]
+    fn rejects_names_windows_changes_or_reserves() {
+        for name in ["CON", "nul.txt", "dir/com1", "LPT9.log", "a.", "a "] {
+            assert!(resolve("/", &format!("\"{name}\"")).is_none(), "{name}");
+        }
+        for name in ["console.txt", "com10", "com", "nul_file", ".hidden"] {
+            assert!(resolve("/", name).is_some(), "{name}");
+        }
     }
 }

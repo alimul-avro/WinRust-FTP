@@ -25,6 +25,10 @@ enum ListKind {
     Mlsd,
 }
 
+/// Slow down password guessing: wait after each failure, then disconnect.
+const LOGIN_FAILURE_DELAY: Duration = Duration::from_secs(1);
+const MAX_LOGIN_FAILURES: u32 = 5;
+
 struct Session {
     cfg: Arc<Config>,
     writer: TcpStream,
@@ -34,6 +38,7 @@ struct Session {
     cwd: String,
     user: Option<String>,
     logged_in: bool,
+    failed_logins: u32,
     mode: Mode,
     rest: u64,
     rnfr: Option<String>,
@@ -67,6 +72,7 @@ pub fn handle_connection(stream: TcpStream, cfg: Arc<Config>) {
         cwd: "/".to_string(),
         user: None,
         logged_in: false,
+        failed_logins: 0,
         mode: Mode::Binary,
         rest: 0,
         rnfr: None,
@@ -99,6 +105,10 @@ pub fn handle_connection(stream: TcpStream, cfg: Arc<Config>) {
         if !s.dispatch(&cmd, arg) {
             break;
         }
+        if s.failed_logins >= MAX_LOGIN_FAILURES {
+            let _ = s.send("421 Too many failed logins.");
+            break;
+        }
     }
     println!("[{}] disconnected", s.peer);
 }
@@ -110,6 +120,17 @@ fn log_command(s: &Session, cmd: &str, arg: &str) {
     } else {
         println!("[{}] {} {}", s.peer, cmd, shown);
     }
+}
+
+/// Compare without stopping at the first difference, so timing reveals nothing
+/// about how much of the password was right.
+fn same_secret(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= (*a.get(i).unwrap_or(&0) ^ *b.get(i).unwrap_or(&0)) as usize;
+    }
+    diff == 0
 }
 
 fn same_ip(a: IpAddr, b: IpAddr) -> bool {
@@ -451,12 +472,15 @@ impl Session {
         };
         match (self.cfg.user.as_deref(), self.cfg.pass.as_deref()) {
             (Some(u), Some(p)) => {
-                if pending.eq_ignore_ascii_case(u) && arg == p {
+                if pending.eq_ignore_ascii_case(u) && same_secret(arg, p) {
+                    self.failed_logins = 0;
                     self.logged_in = true;
                     let _ = self.send("230 Login successful.");
                 } else {
                     self.user = None;
                     self.logged_in = false;
+                    self.failed_logins += 1;
+                    std::thread::sleep(LOGIN_FAILURE_DELAY);
                     let _ = self.send("530 Login incorrect.");
                 }
             }
