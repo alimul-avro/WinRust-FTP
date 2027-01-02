@@ -1,0 +1,13 @@
+{
+  "description": "Opens any folder as an address in Windows Explorer, so you can copy, paste and rename files between computers.",
+  "tagline": "Open any folder as an address in Explorer.",
+  "tags": [
+    "Rust",
+    "FTP",
+    "No dependencies"
+  ],
+  "colors": [
+    "#a8641a",
+    "#1f1710"
+  ]
+}
