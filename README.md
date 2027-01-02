@@ -24,6 +24,42 @@ from your PC, rename, make folders and delete.
 It is a sibling project of [WinRust](https://github.com/alimul-avro/WinRust):
 same idea (native, tiny, Rust), different job.
 
+<!-- tour:start (made from the release notes and the tour on alimul-avro.github.io, so edit it there) -->
+## Guided tour
+
+Turn any folder into an address Windows Explorer can open. **[Take the interactive tour](https://alimul-avro.github.io/projects/winrust-ftp/)**
+
+**Share a folder.** One command. Nothing else to install.
+
+```text
+winftp.exe --root D:\Share --port 3721
+```
+
+**It tells you the address.** Type the address in Explorer on the other PC.
+
+```text
+WinFTP 0.1.0 - FTP server for Windows Explorer
+  Root   : D:\Share
+  Listen : 0.0.0.0:3721
+  Login  : anonymous (any user name and password)
+  Open in Windows Explorer:
+    ftp://192.168.10.150:3721/
+    ftp://127.0.0.1:3721/
+```
+
+**Add a password.** Use a name and password whenever other people share your network.
+
+```text
+winftp.exe --root D:\Share --port 3721 --user alice --pass secret
+```
+
+**Or share to read only.** People can copy files from you but cannot change or delete them.
+
+```text
+winftp.exe --root D:\Share --read-only
+```
+<!-- tour:end -->
+
 ## Quick start
 
 1. Get `winftp.exe` (build it below, or download it from Releases).
